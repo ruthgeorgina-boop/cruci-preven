@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crucigrama: Prevención de Drogodependencias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .grid-container {
+            display: grid;
+            gap: 2px;
+            /* Se configurará en JS basándonos en el tamaño de la cuadrícula */
+        }
+
+        .cell {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            background-color: transparent;
+        }
+
+        @media (min-width: 640px) {
+            .cell {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        .cell-input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-size: 1.125rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            background-color: #e5e7eb; /* Gris por defecto */
+            color: #1f2937;
+            outline: none;
+            transition: all 0.2s ease-in-out;
+            caret-color: transparent;
+            cursor: pointer;
+        }
+
+        .cell-input:focus {
+            background-color: #fef08a; /* Amarillo al seleccionar */
+            border-color: #eab308;
+            box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.3);
+        }
+
+        .cell-input.solved {
+            background-color: #3b82f6 !important; /* Azul al acertar */
+            color: #ffffff;
+            border-color: #2563eb;
+            cursor: default;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            font-size: 0.6rem;
+            font-weight: 600;
+            color: #4b5563;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .cell-input.solved + .cell-number {
+            color: #e0e7ff; /* Número claro en celda resuelta */
+        }
+
+        /* Ocultar barra de desplazamiento en la cuadrícula para móviles */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col">
+
+    <header class="bg-blue-600 text-white py-4 shadow-md sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">Prevención de Drogodependencias</h1>
+                <p class="text-sm md:text-base text-blue-100">Crucigrama Nivel Intermedio</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="bg-blue-800 rounded-lg px-4 py-2 flex items-center shadow-inner">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timer" class="font-mono text-xl md:text-2xl font-bold tracking-wider">15:00</span>
+                </div>
+                <button id="start-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow transition transform hover:scale-105">
+                    Comenzar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-8 w-full flex flex-col lg:flex-row gap-8">
+        
+        <!-- Contenedor del Crucigrama -->
+        <section class="lg:w-3/5 bg-white p-4 md:p-6 rounded-2xl shadow-lg relative flex flex-col">
+            
+            <!-- Overlay inicial de bloqueo -->
+            <div id="game-overlay" class="absolute inset-0 bg-gray-900 bg-opacity-70 rounded-2xl z-10 flex flex-col justify-center items-center backdrop-blur-sm transition-opacity duration-300">
+                <div class="bg-white p-8 rounded-xl max-w-sm text-center shadow-2xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">¿Listo para empezar?</h2>
+                    <p class="text-gray-600 mb-6">Demuestra tus conocimientos sobre prevención. Tienes 15 minutos para resolver el crucigrama. Las casillas grises se pondrán azules al acertar.</p>
+                    <button id="overlay-start-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition">
+                        Iniciar Juego
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-full overflow-x-auto no-scrollbar flex justify-center py-4">
+                <div id="crossword-grid" class="grid-container">
+                    <!-- Las celdas se generarán por JS -->
+                </div>
+            </div>
+            
+            <div class="mt-4 text-center text-sm text-gray-500">
+                <p>Haz clic en una casilla o pista para comenzar a escribir. Usa las flechas para navegar.</p>
+            </div>
+        </section>
+
+        <!-- Contenedor de Pistas -->
+        <section class="lg:w-2/5 flex flex-col gap-6">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 border-b-2 border-blue-500 pb-2 mb-4">Horizontales</h3>
+                <ul id="clues-across" class="space-y-3">
+                    <!-- Se llena por JS -->
+                </ul>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 border-b-2 border-blue-500 pb-2 mb-4">Verticales</h3>
+                <ul id="clues-down" class="space-y-3">
+                    <!-- Se llena por JS -->
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Mensaje (Evitando el alert) -->
+    <div id="message-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-gray-900 bg-opacity-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 transform scale-95 opacity-0 transition-all duration-300" id="modal-content">
+            <div class="p-6 text-center">
+                <div id="modal-icon" class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-blue-100 mb-4">
+                    <!-- Icono por defecto (Info) -->
+                    <svg class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 id="modal-title" class="text-2xl font-bold text-gray-900 mb-2">Mensaje</h3>
+                <p id="modal-message" class="text-gray-600 mb-6">Contenido del mensaje aquí.</p>
+                <button id="modal-btn" class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:text-sm">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de palabras y coordenadas calculadas
+        const wordList = [
+            { id: 1, word: "PREVENCION", clue: "Conjunto de acciones dirigidas a evitar el consumo y disminuir situaciones de riesgo.", x: 1, y: 5, dir: "across" },
+            { id: 2, word: "FAMILIA", clue: "Ámbito fundamental de prevención, junto con el escolar, para el desarrollo de los niños.", x: 5, y: 8, dir: "across" },
+            { id: 3, word: "HABILIDAD", clue: "Destreza social o cognitiva útil para la vida y para enfrentar situaciones de riesgo.", x: 5, y: 3, dir: "across" },
+            { id: 4, word: "PROTECCION", clue: "Factor o atributo que inhibe, reduce o atenúa la probabilidad del uso de sustancias.", x: 1, y: 5, dir: "down" },
+            { id: 5, word: "RIESGO", clue: "Factor o contexto que incrementa la probabilidad de inicio en el consumo de drogas.", x: 3, y: 3, dir: "down" },
+            { id: 6, word: "TABACO", clue: "Droga legal cuyo consumo es precursor de otras y regulada en las «Escuelas Libres de Humo».", x: 7, y: 1, dir: "down" },
+            { id: 7, word: "ALCOHOL", clue: "Sustancia legal consumida por estudiantes, cuyo abuso (5 o más copas) causa graves problemas.", x: 9, y: 2, dir: "down" },
+            { id: 8, word: "DROGA", clue: "Sustancia psicoactiva lícita o ilícita cuyo abuso se busca evitar mediante lineamientos preventivos.", x: 13, y: 3, dir: "down" }
+        ];
+
+        // Estado del juego
+        let grid = [];
+        let cols = 0, rows = 0;
+        let activeDirection = 'across'; // 'across' o 'down'
+        let gameActive = false;
+        let timeRemaining = 15 * 60; // 15 minutos en segundos
+        let timerInterval;
+        let solvedWords = new Set();
+
+        function calculateGridSize() {
+            let maxX = 0;
+            let maxY = 0;
+            wordList.forEach(w => {
+                let endX = w.dir === 'across' ? w.x + w.word.length - 1 : w.x;
+                let endY = w.dir === 'down' ? w.y + w.word.length - 1 : w.y;
+                if (endX > maxX) maxX = endX;
+                if (endY > maxY) maxY = endY;
+            });
+            cols = maxX + 1;
+            rows = maxY + 1;
+            
+            // Inicializar grid vacío
+            for (let y = 0; y < rows; y++) {
+                grid[y] = [];
+                for (let x = 0; x < cols; x++) {
+                    grid[y][x] = null;
+                }
+            }
+        }
+
+        function populateGridData() {
+            wordList.forEach(w => {
+                let currentX = w.x;
+                let currentY = w.y;
+                
+                for (let i = 0; i < w.word.length; i++) {
+                    let char = w.word[i];
+                    
+                    if (!grid[currentY][currentX]) {
+                        grid[currentY][currentX] = {
+                            char: char,
+                            wordsAcross: null,
+                            wordsDown: null,
+                            number: i === 0 ? w.id : null // Número solo en la primera letra
+                        };
+                    } else if (i === 0 && !grid[currentY][currentX].number) {
+                        grid[currentY][currentX].number = w.id;
+                    }
+                    
+                    if (w.dir === 'across') {
+                        grid[currentY][currentX].wordsAcross = w.id;
+                    } else {
+                        grid[currentY][currentX].wordsDown = w.id;
+                    }
+
+                    if (w.dir === 'across') currentX++;
+                    else currentY++;
+                }
+            });
+        }
+
+        function renderCrossword() {
+            const container = document.getElementById('crossword-grid');
+            container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            container.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+            container.innerHTML = '';
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const cellData = grid[y][x];
+                    if (cellData) {
+                        const cellDiv = document.createElement('div');
+                        cellDiv.className = 'cell';
+
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.className = 'cell-input';
+                        input.dataset.x = x;
+                        input.dataset.y = y;
+                        input.disabled = true; // Deshabilitado hasta iniciar
+
+                        // Configurar eventos
+                        input.addEventListener('focus', () => handleCellFocus(x, y));
+                        input.addEventListener('input', (e) => handleCellInput(e, x, y));
+                        input.addEventListener('keydown', (e) => handleCellKeydown(e, x, y));
+                        input.addEventListener('click', () => handleCellClick(x, y));
+
+                        cellDiv.appendChild(input);
+
+                        if (cellData.number) {
+                            const numberSpan = document.createElement('span');
+                            numberSpan.className = 'cell-number';
+                            numberSpan.innerText = cellData.number;
+                            cellDiv.appendChild(numberSpan);
+                        }
+
+                        container.appendChild(cellDiv);
+                    } else {
+                        const emptyDiv = document.createElement('div');
+                        emptyDiv.className = 'w-full h-full'; // Espacio vacío
+                        container.appendChild(emptyDiv);
+                    }
+                }
+            }
+        }
+
+        function renderClues() {
+            const acrossList = document.getElementById('clues-across');
+            const downList = document.getElementById('clues-down');
+            
+            acrossList.innerHTML = '';
+            downList.innerHTML = '';
+
+            wordList.forEach(w => {
+                const li = document.createElement('li');
+                li.className = 'p-3 rounded-lg cursor-pointer hover:bg-blue-50 border border-transparent transition-colors clue-item';
+                li.id = `clue-${w.id}`;
+                li.innerHTML = `<strong class="text-blue-600">${w.id}.</strong> ${w.clue}`;
+                li.onclick = () => focusWordStart(w);
+
+                if (w.dir === 'across') {
+                    acrossList.appendChild(li);
+                } else {
+                    downList.appendChild(li);
+                }
+            });
+        }
+
+        function getInputAt(x, y) {
+            return document.querySelector(`input[data-x="${x}"][data-y="${y}"]`);
+        }
+
+        function handleCellClick(x, y) {
+            if(!gameActive) return;
+            const cell = grid[y][x];
+            // Si tiene ambas direcciones y hacemos click, cambiamos dirección
+            if (cell.wordsAcross && cell.wordsDown) {
+                if (getInputAt(x,y) === document.activeElement) {
+                    activeDirection = activeDirection === 'across' ? 'down' : 'across';
+                }
+            } else if (cell.wordsAcross) {
+                activeDirection = 'across';
+            } else if (cell.wordsDown) {
+                activeDirection = 'down';
+            }
+            highlightClue(x, y);
+        }
+
+        function handleCellFocus(x, y) {
+            if(!gameActive) return;
+            const cell = grid[y][x];
+            if (!cell.wordsAcross && cell.wordsDown) activeDirection = 'down';
+            if (!cell.wordsDown && cell.wordsAcross) activeDirection = 'across';
+            
+            // Retraso ligero para permitir actualización de dirección en click
+            setTimeout(() => highlightClue(x, y), 50);
+        }
+
+        function highlightClue(x, y) {
+            const cell = grid[y][x];
+            let activeWordId = activeDirection === 'across' ? cell.wordsAcross : cell.wordsDown;
+            
+            // Si la dirección preferida no está, usa la que haya
+            if (!activeWordId) {
+                activeWordId = cell.wordsAcross || cell.wordsDown;
+                activeDirection = cell.wordsAcross ? 'across' : 'down';
+            }
+
+            // Quitar estilos de todas las pistas
+            document.querySelectorAll('.clue-item').forEach(el => {
+                el.classList.remove('bg-yellow-100', 'border-yellow-400');
+                el.classList.add('hover:bg-blue-50');
+            });
+
+            // Resaltar activa
+            if (activeWordId) {
+                const activeClue = document.getElementById(`clue-${activeWordId}`);
+                if (activeClue) {
+                    activeClue.classList.remove('hover:bg-blue-50');
+                    activeClue.classList.add('bg-yellow-100', 'border-yellow-400');
+                    // Scroll suave hacia la pista si es necesario en móviles
+                    if(window.innerWidth < 1024) {
+                       activeClue.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }
+                }
+            }
+        }
+
+        function focusWordStart(wordObj) {
+            if(!gameActive) return;
+            activeDirection = wordObj.dir;
+            const input = getInputAt(wordObj.x, wordObj.y);
+            if (input) {
+                if(input.classList.contains('solved')) {
+                    // Si ya está resuelta, enfocar primer vacío o la misma
+                    let firstEmpty = findFirstEmpty(wordObj);
+                    if(firstEmpty) firstEmpty.focus();
+                    else input.focus();
+                } else {
+                    input.focus();
+                }
+            }
+        }
+
+        function findFirstEmpty(wordObj) {
+            let cx = wordObj.x;
+            let cy = wordObj.y;
+            for(let i=0; i<wordObj.word.length; i++){
+                let inp = getInputAt(cx, cy);
+                if(inp && inp.value === '' && !inp.classList.contains('solved')) return inp;
+                if(wordObj.dir === 'across') cx++; else cy++;
+            }
+            return null;
+        }
+
+        function handleCellInput(e, x, y) {
+            if(!gameActive) return;
+            const input = e.target;
+            // Remover todo excepto letras y pasar a mayúsculas
+            input.value = input.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '').toUpperCase();
+            
+            // Validar si resolvió alguna palabra a la que pertenece esta celda
+            const cell = grid[y][x];
+            if (cell.wordsAcross) checkWord(cell.wordsAcross);
+            if (cell.wordsDown) checkWord(cell.wordsDown);
+
+            if (input.value !== '') {
+                // Avanzar al siguiente recuadro libre
+                advanceCursor(x, y, 1);
+            }
+            
+            checkWinCondition();
+        }
+
+        function handleCellKeydown(e, x, y) {
+            if(!gameActive) return;
+            
+            if (e.key === 'Backspace') {
+                const input = e.target;
+                if (input.value === '') {
+                    // Si ya está vacío, retroceder y borrar
+                    e.preventDefault();
+                    let prev = advanceCursor(x, y, -1, false);
+                    if (prev && !prev.classList.contains('solved')) {
+                        prev.value = '';
+                    }
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                activeDirection = 'down';
+                advanceCursor(x, y, -1, true, true);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                activeDirection = 'down';
+                advanceCursor(x, y, 1, true, true);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                activeDirection = 'across';
+                advanceCursor(x, y, -1, true, true);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                activeDirection = 'across';
+                advanceCursor(x, y, 1, true, true);
+            }
+        }
+
+        function advanceCursor(x, y, step, skipSolved = true, forceFocus = false) {
+            let nextX = x;
+            let nextY = y;
+            
+            if (activeDirection === 'across') nextX += step;
+            if (activeDirection === 'down') nextY += step;
+
+            const nextInput = getInputAt(nextX, nextY);
+            
+            if (nextInput) {
+                // Si la siguiente celda es parte de la dirección activa
+                const nextCell = grid[nextY][nextX];
+                const currentCell = grid[y][x];
+                let belongsToSameWord = false;
+
+                if (activeDirection === 'across' && currentCell.wordsAcross && nextCell.wordsAcross === currentCell.wordsAcross) belongsToSameWord = true;
+                if (activeDirection === 'down' && currentCell.wordsDown && nextCell.wordsDown === currentCell.wordsDown) belongsToSameWord = true;
+
+                if (belongsToSameWord || forceFocus) {
+                    if (skipSolved && nextInput.classList.contains('solved') && !forceFocus) {
+                        return advanceCursor(nextX, nextY, step, skipSolved, forceFocus);
+                    }
+                    nextInput.focus();
+                    return nextInput;
+                }
+            }
+            return null;
+        }
+
+        function checkWord(wordId) {
+            if (solvedWords.has(wordId)) return; // Ya resuelta
+
+            const wordObj = wordList.find(w => w.id === wordId);
+            let currentX = wordObj.x;
+            let currentY = wordObj.y;
+            let isCorrect = true;
+            let inputs = [];
+
+            for (let i = 0; i < wordObj.word.length; i++) {
+                const input = getInputAt(currentX, currentY);
+                inputs.push(input);
+                
+                // Normalizar para ignorar acentos en la validación
+                const userChar = normalizeChar(input.value);
+                const correctChar = normalizeChar(wordObj.word[i]);
+
+                if (userChar !== correctChar) {
+                    isCorrect = false;
+                    break;
+                }
+                
+                if (wordObj.dir === 'across') currentX++;
+                else currentY++;
+            }
+
+            if (isCorrect) {
+                solvedWords.add(wordId);
+                inputs.forEach(inp => {
+                    inp.classList.add('solved');
+                    inp.disabled = true; // Bloquear ingreso
+                });
+                // Tachar pista
+                const clueEl = document.getElementById(`clue-${wordId}`);
+                if (clueEl) clueEl.classList.add('line-through', 'opacity-50');
+            }
+        }
+
+        function normalizeChar(char) {
+            if (!char) return '';
+            return char.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        }
+
+        function checkWinCondition() {
+            if (solvedWords.size === wordList.length) {
+                endGame(true);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            const s = (timeRemaining % 60).toString().padStart(2, '0');
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = `${m}:${s}`;
+            
+            if (timeRemaining <= 60) {
+                timerEl.classList.add('text-red-300');
+                timerEl.classList.remove('text-blue-200');
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                if (timeRemaining <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            document.getElementById('game-overlay').classList.add('hidden');
+            
+            // Habilitar todos los inputs (no resueltos)
+            document.querySelectorAll('.cell-input').forEach(inp => {
+                if(!inp.classList.contains('solved')) inp.disabled = false;
+            });
+
+            gameActive = true;
+            timeRemaining = 15 * 60; // 15 minutos
+            updateTimerDisplay();
+            
+            // Cambiar botón 
+            const startBtn = document.getElementById('start-btn');
+            startBtn.innerText = "Reiniciar";
+            startBtn.classList.replace('bg-green-500', 'bg-red-500');
+            startBtn.classList.replace('hover:bg-green-600', 'hover:bg-red-600');
+            
+            startBtn.onclick = resetGame;
+            startTimer();
+
+            // Enfocar la primera celda
+            const firstWord = wordList[0];
+            focusWordStart(firstWord);
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            solvedWords.clear();
+            
+            document.querySelectorAll('.cell-input').forEach(inp => {
+                inp.value = '';
+                inp.classList.remove('solved');
+                inp.disabled = true;
+            });
+            
+            document.querySelectorAll('.clue-item').forEach(el => {
+                el.classList.remove('line-through', 'opacity-50', 'bg-yellow-100', 'border-yellow-400');
+            });
+            
+            document.getElementById('timer').classList.replace('text-red-300', 'text-blue-200');
+            
+            const startBtn = document.getElementById('start-btn');
+            startBtn.innerText = "Comenzar";
+            startBtn.classList.replace('bg-red-500', 'bg-green-500');
+            startBtn.classList.replace('hover:bg-red-600', 'hover:bg-green-600');
+            startBtn.onclick = startGame;
+            
+            gameActive = false;
+            timeRemaining = 15 * 60;
+            updateTimerDisplay();
+            document.getElementById('game-overlay').classList.remove('hidden');
+        }
+
+        function endGame(won) {
+            clearInterval(timerInterval);
+            gameActive = false;
+            document.querySelectorAll('.cell-input').forEach(inp => inp.disabled = true);
+            
+            if (won) {
+                showModal(
+                    "¡Felicidades! 🎉", 
+                    "Has completado correctamente todos los términos sobre Prevención de Drogodependencias. Excelente dominio de los lineamientos.", 
+                    "success"
+                );
+            } else {
+                showModal(
+                    "Tiempo agotado ⏳", 
+                    "No te preocupes, la prevención es un proceso continuo. Puedes reiniciar y volver a intentarlo.", 
+                    "error"
+                );
+            }
+        }
+
+        function showModal(title, message, type) {
+            const modal = document.getElementById('message-modal');
+            const content = document.getElementById('modal-content');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const iconDiv = document.getElementById('modal-icon');
+            
+            titleEl.innerText = title;
+            msgEl.innerText = message;
+            
+            // Configurar icono según tipo
+            if (type === 'success') {
+                iconDiv.className = 'mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4';
+                iconDiv.innerHTML = `<svg class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`;
+            } else {
+                iconDiv.className = 'mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4';
+                iconDiv.innerHTML = `<svg class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+            }
+
+            modal.classList.remove('hidden');
+            // Animar entrada
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function hideModal() {
+            const modal = document.getElementById('message-modal');
+            const content = document.getElementById('modal-content');
+            
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Eventos Iniciales
+        window.addEventListener('DOMContentLoaded', () => {
+            calculateGridSize();
+            populateGridData();
+            renderCrossword();
+            renderClues();
+            updateTimerDisplay();
+
+            document.getElementById('start-btn').onclick = startGame;
+            document.getElementById('overlay-start-btn').onclick = startGame;
+            document.getElementById('modal-btn').onclick = hideModal;
+        });
+
+    </script>
+</body>
+</html>
